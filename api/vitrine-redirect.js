@@ -17,10 +17,10 @@ export default async function handler(req) {
 
   if (!slug) {
     return new Response(null, { 
-      status: 301, 
+      status: 302, 
       headers: { 
         "Location": DOMAIN,
-        "Cache-Control": "public, max-age=31536000"
+        "Cache-Control": "no-store"
       } 
     });
   }
@@ -39,10 +39,10 @@ export default async function handler(req) {
 
       if (!s || !s.active) {
         return new Response(null, { 
-          status: 301, 
+          status: 302, 
           headers: { 
             "Location": `${DOMAIN}/`,
-            "Cache-Control": "public, max-age=86400"
+            "Cache-Control": "no-store"
           } 
         });
       }
@@ -83,16 +83,16 @@ export default async function handler(req) {
         status: 200,
         headers: { 
           "Content-Type": "text/html; charset=utf-8", 
-          "Cache-Control": "public, max-age=300, stale-while-revalidate=86400"
+          "Cache-Control": "no-store"
         }
       });
 
     } catch (e) {
       return new Response(null, { 
-        status: 301, 
+        status: 302, 
         headers: { 
           "Location": `${DOMAIN}/vitrine/${slug}`,
-          "Cache-Control": "public, max-age=300"
+          "Cache-Control": "no-store"
         } 
       });
     }
@@ -107,7 +107,7 @@ export default async function handler(req) {
       status: 200,
       headers: { 
         "Content-Type": "text/html; charset=utf-8",
-        "Cache-Control": "public, max-age=3600"
+        "Cache-Control": "no-store"
       }
     });
   } catch (e) {
