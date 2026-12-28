@@ -47,7 +47,8 @@ export default async function handler(req) {
         });
       }
 
-      const photo = s.cover_url || (s.photos?.[0]) || s.logo_url || `${DOMAIN}/marcheduRoi-icon.svg`;
+      const _p0 = s.photos?.[0]; const _p0url = typeof _p0 === "string" ? _p0 : _p0?.url;
+      const photo = s.cover_url || _p0url || s.logo_url || `${DOMAIN}/marcheduRoi-icon.svg`;
       const title = `${s.name} — ${s.type} | MarchéduRoi`;
       const desc  = s.slogan || `Découvrez ${s.name}${s.ville ? " à " + s.ville : ""} sur MarchéduRoi 👑`;
       const pageUrl = `${DOMAIN}/vitrine/${slug}`;

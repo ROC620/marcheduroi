@@ -1,4 +1,4 @@
-const CACHE_NAME = "marcheduroi-v42";
+const CACHE_NAME = "marcheduroi-v43";
 const STATIC_ASSETS = ["/", "/index.html"];
 self.addEventListener("install", (event) => {
   self.skipWaiting();

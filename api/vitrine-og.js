@@ -39,7 +39,8 @@ export default async function handler(req) {
         if (s) {
           title       = `${s.name} — ${s.type}${s.ville ? ` à ${s.ville}` : ""} | MarchéduRoi`;
           description = (s.description || s.slogan || `Découvrez ${s.name}, ${s.type} sur MarchéduRoi`).slice(0, 160);
-          image       = s.cover_url || s.logo_url || (s.photos?.[0]) || DEFAULT_IMAGE;
+          const _p0 = s.photos?.[0]; const _p0url = typeof _p0 === "string" ? _p0 : _p0?.url;
+          image       = s.cover_url || s.logo_url || _p0url || DEFAULT_IMAGE;
           url         = `${DOMAIN}/vitrine/${slug}`;
           type        = "local.business";
         }

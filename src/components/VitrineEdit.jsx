@@ -11,6 +11,10 @@ const getThemeFromStorage = () => {
   return themes[t] || themes.dark;
 };
 
+// Paiement de modification supplémentaire mémorisé pour la journée (survit au rechargement)
+const paidKey = (id) => `mdr_edit_paid_${id}`;
+const hasPaidEdit = (id) => { try { return sessionStorage.getItem(paidKey(id)) === new Date().toISOString().slice(0,10); } catch { return false; } };
+
 function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
   const T = getThemeFromStorage();
   const COLOR = "#10B981";
@@ -50,6 +54,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
   const [openSection, setOpenSection] = React.useState(defaultSection);
   const [editBlocked, setEditBlocked] = React.useState(false); // Bloqué après 1ère modif
   const [payingEdit,  setPayingEdit]  = React.useState(false); // Paiement en cours
+  const [editPaid,    setEditPaid]    = React.useState(false); // Paiement 200 F confirmé
 
   React.useEffect(() => {
     if (!token || !structure) { setCheckingTok(false); return; }
@@ -59,7 +64,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
       if (structure.last_edit_date || structure.lastEditDate) {
         const today = new Date().toISOString().slice(0,10);
         const lastEdit = structure.last_edit_date || structure.lastEditDate;
-        if (lastEdit === today) setEditBlocked(true);
+        if (lastEdit === today && !hasPaidEdit(structure.id)) setEditBlocked(true);
       }
       setCheckingTok(false);
       return;
@@ -71,7 +76,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
     if (isValid && (structure.last_edit_date || structure.lastEditDate)) {
       const today = new Date().toISOString().slice(0,10);
       const lastEdit = structure.last_edit_date || structure.lastEditDate;
-      if (lastEdit === today) setEditBlocked(true);
+      if (lastEdit === today && !hasPaidEdit(structure.id)) setEditBlocked(true);
     }
     setCheckingTok(false);
   }, [token, structure, tokenPreValidated]);
@@ -95,7 +100,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
       last_edit_date: today,
     }).eq("id", structure.id).eq("edit_token", token);
     if (error) setSaveError("Erreur lors de la sauvegarde. Réessayez.");
-    else { setSaved(true); setTimeout(onDone, 1800); }
+    else { try { sessionStorage.removeItem(paidKey(structure.id)); } catch {} setSaved(true); setTimeout(onDone, 1800); }
     setSaving(false);
   };
 
@@ -110,8 +115,13 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
         transaction: { amount: 200, description: `Modification supplémentaire — ${structure.name}` },
         customer: { email: structure.email || "client@marcheduroi.com" },
         onComplete(resp, reason) {
-          const ok = reason === window.FedaPay.TRANSACTION_APPROVED || reason === "transaction_approved" || reason === "approved";
-          if (ok) { setEditBlocked(false); }
+          console.log("[FedaPay] reason:", reason, "resp:", resp);
+          const ok = reason === window.FedaPay.TRANSACTION_APPROVED || reason === "transaction_approved" || reason === "approved" || resp?.transaction?.status === "approved";
+          if (ok) {
+            try { sessionStorage.setItem(paidKey(structure.id), new Date().toISOString().slice(0,10)); } catch {}
+            setSaveError(null); setEditBlocked(false); setEditPaid(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
           else setSaveError("Paiement annulé.");
         }
       }).open();
@@ -175,6 +185,12 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
               style={{ background:"rgba(255,215,0,0.15)",border:"1px solid rgba(255,215,0,0.4)",color:"#FFD700",padding:"10px 20px",borderRadius:10,fontWeight:700,fontSize:14,cursor:"pointer" }}>
               {payingEdit ? "Chargement…" : "💳 Payer 200 FCFA pour modifier à nouveau"}
             </button>
+          </div>
+        )}
+
+        {editPaid && !editBlocked && (
+          <div style={{ background:"rgba(16,185,129,0.1)",border:"1px solid rgba(16,185,129,0.3)",borderRadius:12,padding:16,marginBottom:20 }}>
+            <p style={{ margin:0,fontWeight:700,color:COLOR }}>✅ Paiement confirmé — vous pouvez modifier votre vitrine.</p>
           </div>
         )}
 
