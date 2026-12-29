@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { getPhonePlaceholder, getPhonePrefix } from "../utils";
+import { GalleryUploader } from "./ImgBBUploader";
 import { VITRINE_THEMES, VITRINE_TYPES, NEWS_TYPES, getVitrineTheme, toSlug } from "../vitrineConstants";
 
 function AdminVitrineWeb({ theme, notify }) {
@@ -20,7 +21,7 @@ function AdminVitrineWeb({ theme, notify }) {
   // ---- Formulaire création / modification ----
   const emptyForm = {
     slug:"", name:"", type:"Restaurant", slogan:"", description:"",
-    logo_url:"", cover_url:"", photos:"", video:"",
+    logo_url:"", cover_url:"", photos:[], video:"",
     address:"", ville:"", quartier:"", von:"",
     gps_lat:"", gps_lng:"",
     phone:"", phone2:"", whatsapp:"", email:"",
@@ -47,7 +48,7 @@ function AdminVitrineWeb({ theme, notify }) {
       description:data.description|| "",
       logo_url:   data.logo_url   || "",
       cover_url:  data.cover_url  || "",
-      photos:     (data.photos    || []).join("\n"),
+      photos:     data.photos     || [],
       video:      data.video      || "",
       address:    data.address    || "",
       ville:      data.ville      || "",
@@ -78,7 +79,7 @@ function AdminVitrineWeb({ theme, notify }) {
     if (!form.name.trim()) { setSaveMsg({ type:"error", text:"Le nom est obligatoire." }); return; }
     if (!form.slug.trim()) { setSaveMsg({ type:"error", text:"Le slug est obligatoire." }); return; }
     setSaving(true); setSaveMsg(null);
-    const photosArray = form.photos.split("\n").map(l => l.trim()).filter(Boolean).slice(0,10);
+    const photosArray = Array.isArray(form.photos) ? form.photos.filter(p => p?.url || typeof p === "string").slice(0,20) : [];
     const { error } = await supabase.from("structures").update({
       slug:        form.slug.trim(),
       name:        form.name.trim(),
@@ -210,7 +211,7 @@ function AdminVitrineWeb({ theme, notify }) {
 
     setSaving(true); setSaveMsg(null);
 
-    const photosArray = form.photos.split("\n").map(l => l.trim()).filter(Boolean).slice(0,10);
+    const photosArray = Array.isArray(form.photos) ? form.photos.filter(p => p?.url || typeof p === "string").slice(0,20) : [];
 
     const payload = {
       slug:        form.slug.trim(),
@@ -673,18 +674,21 @@ function AdminVitrineWeb({ theme, notify }) {
             onChange={e=>setForm(f=>({...f,cover_url:e.target.value}))}
             placeholder="https://i.ibb.co/.../banniere.jpg"/>
 
-          <label style={labelStyle}>Photos galerie — un lien par ligne (max 10)</label>
+          <label style={labelStyle}>Photos galerie (max 20, avec description facultative)</label>
           <div style={{ background:"rgba(108,99,255,0.06)",border:"1px solid rgba(108,99,255,0.2)",borderRadius:10,padding:12,marginTop:-4,marginBottom:8 }}>
             <p style={{ color:"#6C63FF",fontWeight:700,fontSize:12,margin:"0 0 4px" }}>📐 Dimensions recommandées</p>
             <p style={{ color:"#9A9AB0",fontSize:11,margin:0,lineHeight:1.7 }}>
               • Photo couverture boutique : <strong style={{color:"#E8E8F0"}}>1200×800px</strong> (ratio 3:2)<br/>
               • Photos galerie : <strong style={{color:"#E8E8F0"}}>1200×900px</strong> (ratio 4:3)<br/>
-              • Hébergez vos photos sur <strong style={{color:"#E8E8F0"}}>ImgBB.com</strong> (gratuit) puis copiez le lien direct
+              • Ajoutez vos photos directement, ou collez un lien image
             </p>
           </div>
-          <textarea style={{...inputStyle,minHeight:90,resize:"vertical",fontFamily:"monospace",fontSize:12}}
-            value={form.photos} onChange={e=>setForm(f=>({...f,photos:e.target.value}))}
-            placeholder={"https://i.ibb.co/.../photo1.jpg\nhttps://i.ibb.co/.../photo2.jpg"}/>
+          <GalleryUploader
+            value={form.photos||[]}
+            onChange={val=>setForm(f=>({...f,photos:val}))}
+            max={20}
+            theme={theme}
+          />
 
           <label style={labelStyle}>Vidéo YouTube (lien)</label>
           <input style={inputStyle} value={form.video}

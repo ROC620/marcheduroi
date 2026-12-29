@@ -130,8 +130,7 @@ function VitrineDetail() {
   const handleShare = () => {
     track("partage");
     const ogUrl = `https://marcheduroi.com/vitrine/${slug}`;
-    const text  = (structure?.name || "Structure") + " est sur MarchéduRoi 👑";
-    if (navigator.share) navigator.share({ title: structure?.name, text, url: ogUrl });
+    if (navigator.share) navigator.share({ url: ogUrl });
     else { navigator.clipboard.writeText(ogUrl); alert("Lien copié !"); }
   };
 
@@ -483,7 +482,7 @@ function VitrineDetail() {
         {/* ---- Partage ---- */}
         <div style={{ display:"flex",gap:10,marginBottom:24,flexWrap:"wrap" }}>
           {/* Suggérer à un ami via WhatsApp */}
-          <a href={"https://wa.me/?text="+encodeURIComponent(`👋 Hé ! J'ai pensé à toi en voyant cette vitrine sur MarchéduRoi 👑\n🏛️ ${structure.name}\n📍 ${structure.ville||""}\n👉 https://marcheduroi.com/vitrine/${slug}`)}
+          <a href={"https://wa.me/?text="+encodeURIComponent(`👋 Hé ! J'ai pensé à toi en voyant cette vitrine sur MarchéduRoi 👑\n🏛️ ${structure.name}\n📍 ${structure.ville||""}\n\nhttps://marcheduroi.com/vitrine/${slug}`)}
               onClick={()=>track("suggestion")}
             target="_blank" rel="noopener noreferrer"
             style={{ flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:6,background:"rgba(37,211,102,0.1)",border:"1px solid rgba(37,211,102,0.3)",borderRadius:12,padding:12,color:"#25D366",textDecoration:"none",fontWeight:700,fontSize:14,minWidth:140 }}>
