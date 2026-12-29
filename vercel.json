@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap.xml"
+      "destination": "/api/sitemap"
     },
     {
       "source": "/api/og-image/annonce/:id",
@@ -62,6 +62,10 @@
     },
     {
       "source": "/vitrine/:slug/payer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vitrine/:slug/renouveler",
       "destination": "/index.html"
     },
     {

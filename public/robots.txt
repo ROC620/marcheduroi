@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /vitrine/*/modifier
+Disallow: /vitrine/*/payer
+Disallow: /vitrine/*/renouveler
 
 # Scrapers sociaux — autoriser explicitement pour les prévisualisations WhatsApp/Facebook
 User-agent: facebookexternalhit
@@ -13,8 +16,3 @@ Allow: /
 
 # Sitemap dynamique — mis à jour automatiquement
 Sitemap: https://marcheduroi.com/api/sitemap
-
-# Bloquer les pages privées
-Disallow: /vitrine/*/modifier
-Disallow: /vitrine/*/payer
-Disallow: /vitrine/*/renouveler

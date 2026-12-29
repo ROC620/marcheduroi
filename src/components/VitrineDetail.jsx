@@ -78,11 +78,13 @@ function VitrineDetail() {
         const pageUrl = data.domain_active && data.custom_domain
           ? "https://" + data.custom_domain
           : window.location.origin + "/vitrine/" + data.slug;
-        const image = data.cover_url || data.logo_url || data.photos?.[0] || window.location.origin + "/icons/icon-512x512.png";
+        const firstPhoto = data.photos?.[0];
+        const image = data.cover_url || data.logo_url || (typeof firstPhoto === "string" ? firstPhoto : firstPhoto?.url) || window.location.origin + "/icons/icon-512x512.png";
         const desc  = (data.description || `${data.type} à ${data.ville||"Bénin"} — ${data.slogan||""}`)?.slice(0,160);
 
         // Title + meta
-        document.title = `${data.name} — ${data.type} à ${data.ville||"Bénin"} | MarchéduRoi`;
+        const place = [data.quartier, data.ville].filter(Boolean).join(", ");
+        document.title = `${data.name} — ${data.type}${place ? " à " + place : ""} | MarchéduRoi`;
         const setMeta = (sel, attr, val) => { const el = document.querySelector(sel); if(el) el.setAttribute(attr, val); };
         setMeta('meta[name="description"]',          "content", desc);
         setMeta('meta[property="og:title"]',         "content", `${data.name} | MarchéduRoi`);
@@ -93,34 +95,6 @@ function VitrineDetail() {
         setMeta('meta[name="twitter:title"]',        "content", `${data.name} | MarchéduRoi`);
         setMeta('meta[name="twitter:description"]',  "content", desc);
         setMeta('meta[name="twitter:image"]',        "content", image);
-
-        // JSON-LD structuré pour Google
-        let ld = document.getElementById("vitrine-jsonld");
-        if (!ld) { ld = document.createElement("script"); ld.id = "vitrine-jsonld"; ld.type = "application/ld+json"; document.head.appendChild(ld); }
-        ld.textContent = JSON.stringify({
-          "@context": "https://schema.org",
-          "@type":    "LocalBusiness",
-          "name":     data.name,
-          "description": data.description || data.slogan || "",
-          "url":      pageUrl,
-          "image":    image,
-          "telephone": data.phone || "",
-          "email":    data.email  || "",
-          "address":  {
-            "@type":           "PostalAddress",
-            "streetAddress":   data.address  || "",
-            "addressLocality": data.quartier || "",
-            "addressRegion":   data.ville    || "",
-            "addressCountry":  "BJ"
-          },
-          ...(data.gps_lat && data.gps_lng ? {
-            "geo": { "@type":"GeoCoordinates", "latitude": data.gps_lat, "longitude": data.gps_lng }
-          } : {}),
-          ...(data.hours ? { "openingHours": data.hours } : {}),
-          "sameAs": [data.facebook, data.website, data.instagram].filter(Boolean),
-          "priceRange": "FCFA",
-          "servesCuisine": data.type === "Restaurant" ? (data.services || "") : undefined,
-        });
       }
       setLoading(false);
     };
