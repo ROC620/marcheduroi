@@ -78,6 +78,7 @@ function AdminVitrineWeb({ theme, notify }) {
   const handleUpdate = async () => {
     if (!form.name.trim()) { setSaveMsg({ type:"error", text:"Le nom est obligatoire." }); return; }
     if (!form.slug.trim()) { setSaveMsg({ type:"error", text:"Le slug est obligatoire." }); return; }
+    if (!form.type.trim()) { setSaveMsg({ type:"error", text:"Le type est obligatoire." }); return; }
     setSaving(true); setSaveMsg(null);
     const photosArray = Array.isArray(form.photos) ? form.photos.filter(p => p?.url || typeof p === "string").slice(0,20) : [];
     const { error } = await supabase.from("structures").update({
@@ -646,10 +647,17 @@ function AdminVitrineWeb({ theme, notify }) {
           </p>
 
           <label style={labelStyle}>Type *</label>
-          <select style={{...inputStyle,cursor:"pointer"}} value={form.type}
-            onChange={e=>setForm(f=>({...f,type:e.target.value}))}>
-            {TYPES.map(t=><option key={t} value={t}>{t}</option>)}
+          <select style={{...inputStyle,cursor:"pointer"}} value={(TYPES.includes(form.type) && form.type!=="Autre") ? form.type : "Autre"}
+            onChange={e=>{ if(e.target.value==="Autre") setForm(f=>({...f,type:""})); else setForm(f=>({...f,type:e.target.value})); }}>
+            {TYPES.filter(t=>t!=="Autre").map(t=><option key={t} value={t}>{t}</option>)}
+            <option value="Autre">Autre (précisez ci-dessous)</option>
           </select>
+          {!(TYPES.includes(form.type) && form.type!=="Autre") && (
+            <input style={{...inputStyle,marginTop:6}} value={form.type}
+              onChange={e=>setForm(f=>({...f,type:e.target.value}))}
+              placeholder="Ex: Agence de voyage, Centre sportif..."
+              maxLength={60}/>
+          )}
 
           <label style={labelStyle}>Slogan / Mission</label>
           <input style={inputStyle} value={form.slogan}
