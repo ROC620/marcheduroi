@@ -110,14 +110,14 @@ function CarteVisite({ structure: structureProp, slug: slugProp, onClose }) {
   };
 
   // ── Ligne info (icône + label + valeur) ───────────────────────
-  const InfoRow = ({ icon, label, value }) => !value ? null : (
+  const InfoRow = ({ icon, label, value, textColor = "#fff" }) => !value ? null : (
     <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:11 }}>
       <div style={{ width:30, height:30, borderRadius:"50%", border:`1.5px solid ${COLOR}`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, flexShrink:0, color:COLOR }}>
         {typeof icon === "string" ? icon : icon}
       </div>
       <div style={{ lineHeight:1.25 }}>
         {label && <div style={{ fontSize:9, fontWeight:800, color:COLOR, letterSpacing:0.5, textTransform:"uppercase" }}>{label}</div>}
-        <div style={{ fontSize:13, fontWeight:700, color:"#fff" }}>{value}</div>
+        <div style={{ fontSize:13, fontWeight:700, color:textColor }}>{value}</div>
       </div>
     </div>
   );
@@ -155,11 +155,11 @@ function CarteVisite({ structure: structureProp, slug: slugProp, onClose }) {
 
       {/* Infos */}
       <div style={{ padding:"16px 18px", background:"#fff" }}>
-        <InfoRow icon="📍" label="Ville"     value={structure.ville}/>
-        {custom.showQuartier && <InfoRow icon="🏠" label="Quartier" value={structure.quartier}/>}
-        <InfoRow icon="📞" label="Téléphone" value={formatPhone(structure.phone)}/>
+        <InfoRow icon="📍" label="Ville"     value={structure.ville} textColor={DARK}/>
+        {custom.showQuartier && <InfoRow icon="🏠" label="Quartier" value={structure.quartier} textColor={DARK}/>}
+        <InfoRow icon="📞" label="Téléphone" value={formatPhone(structure.phone)} textColor={DARK}/>
         {custom.showWhatsapp && structure.whatsapp && (
-          <InfoRow icon={<WhatsAppIcon size={15} color={COLOR}/>} label="WhatsApp" value={formatPhone(structure.whatsapp)}/>
+          <InfoRow icon={<WhatsAppIcon size={15} color={COLOR}/>} label="WhatsApp" value={formatPhone(structure.whatsapp)} textColor={DARK}/>
         )}
         {custom.note && <p style={{ margin:"8px 0 0", fontSize:11, color:"#6B7280", fontStyle:"italic" }}>{custom.note}</p>}
       </div>
