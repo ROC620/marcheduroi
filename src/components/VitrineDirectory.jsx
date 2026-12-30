@@ -175,10 +175,15 @@ function VitrineDirectory() {
 
         <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px,1fr))", gap:16 }}>
           {filtered.map(s => (
-            <div key={s.id} onClick={()=>navigate("/vitrine/"+s.slug)}
-              style={{ background:T.card, border:`1px solid ${T.border}`, borderRadius:16, overflow:"hidden", cursor:"pointer", transition:"transform 0.2s, box-shadow 0.2s" }}
+            <div key={s.id}
+              style={{ background:T.card, border:`1px solid ${T.border}`, borderRadius:16, overflow:"hidden", transition:"transform 0.2s, box-shadow 0.2s" }}
               onMouseEnter={e=>{ e.currentTarget.style.transform="translateY(-3px)"; e.currentTarget.style.boxShadow="0 8px 24px rgba(0,0,0,0.3)"; }}
               onMouseLeave={e=>{ e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; }}>
+
+              {/* Lien principal vers la vitrine (vrai lien <a> pour Google) */}
+              <a href={"/vitrine/"+encodeURIComponent(s.slug)}
+                onClick={e=>{ if (e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0) return; e.preventDefault(); navigate("/vitrine/"+s.slug); }}
+                style={{ display:"block", color:"inherit", textDecoration:"none", cursor:"pointer" }}>
 
               {/* Couverture */}
               <div style={{ height:90, background: s.cover_url ? `url(${s.cover_url}) center/cover` : `linear-gradient(135deg, rgba(16,185,129,0.3), rgba(108,99,255,0.3))`, position:"relative" }}>
@@ -201,7 +206,7 @@ function VitrineDirectory() {
               </div>
 
               {/* Contenu */}
-              <div style={{ padding:"28px 14px 14px" }}>
+              <div style={{ padding:(s.phone || s.whatsapp) ? "28px 14px 0" : "28px 14px 14px" }}>
                 <div style={{ display:"flex", alignItems:"center", gap:6, marginBottom:6, flexWrap:"wrap" }}>
                   <span style={{ background:`rgba(16,185,129,0.1)`, color:COLOR, padding:"2px 8px", borderRadius:20, fontSize:11, fontWeight:700 }}>{s.type}</span>
                   {s.ville && <span style={{ color:T.sub, fontSize:11 }}>📍 {s.ville}{s.quartier?", "+s.quartier:""}</span>}
@@ -209,9 +214,13 @@ function VitrineDirectory() {
                 <p style={{ fontWeight:700, fontSize:15, color:T.text, margin:"0 0 4px" }}>{s.name}</p>
                 {s.slogan && <p style={{ color:T.sub, fontSize:12, margin:0, lineHeight:1.5, fontStyle:"italic" }}>"{s.slogan}"</p>}
 
-                {/* Contact rapide */}
-                {(s.phone || s.whatsapp) && (
-                  <div style={{ marginTop:10, display:"flex", gap:6 }}>
+              </div>
+              </a>
+
+              {/* Contact rapide (hors du lien principal : pas de liens imbriqués) */}
+              {(s.phone || s.whatsapp) && (
+                <div style={{ padding:"10px 14px 14px" }}>
+                  <div style={{ display:"flex", gap:6 }}>
                     {s.phone && (
                       <a href={"tel:"+s.phone} onClick={e=>e.stopPropagation()}
                         style={{ flex:1, textAlign:"center", background:"rgba(108,99,255,0.1)", border:"1px solid rgba(108,99,255,0.2)", borderRadius:8, padding:"6px 4px", color:"#6C63FF", fontSize:11, fontWeight:700, textDecoration:"none" }}>
@@ -225,8 +234,8 @@ function VitrineDirectory() {
                       </a>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
