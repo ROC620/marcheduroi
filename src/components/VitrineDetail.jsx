@@ -364,6 +364,28 @@ function VitrineDetail() {
           </div>
         )}
 
+        {/* ---- Documents PDF ---- */}
+        {Array.isArray(structure.documents) && structure.documents.filter(d=>d?.url).length > 0 && (
+          <div style={{ marginBottom:24 }}>
+            <p style={{ fontWeight:700,marginBottom:12,color:VT.text }}>📄 Documents à télécharger</p>
+            <div style={{ display:"flex",flexDirection:"column",gap:8 }}>
+              {structure.documents.filter(d=>d?.url).map((d,i) => (
+                <a key={i} href={d.url} target="_blank" rel="noopener noreferrer"
+                  style={{ display:"flex",alignItems:"center",gap:12,background:VT.card,border:`1px solid ${VT.border}`,borderRadius:12,padding:"12px 14px",textDecoration:"none",color:VT.text }}>
+                  <span style={{ fontSize:26,flexShrink:0 }}>📄</span>
+                  <span style={{ flex:1,minWidth:0 }}>
+                    <span style={{ display:"block",fontWeight:700,fontSize:14,wordBreak:"break-word" }}>{d.name || "Document"}</span>
+                    <span style={{ display:"block",color:VT.sub,fontSize:12,marginTop:2 }}>
+                      PDF{d.size ? " · " + (d.size >= 1048576 ? (d.size/1048576).toFixed(1)+" Mo" : Math.max(1,Math.round(d.size/1024))+" Ko") : ""}
+                    </span>
+                  </span>
+                  <span style={{ background:`rgba(16,185,129,0.12)`,border:`1px solid rgba(16,185,129,0.3)`,color:COLOR,padding:"6px 12px",borderRadius:8,fontWeight:700,fontSize:12,flexShrink:0 }}>Ouvrir</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* ---- Vidéo YouTube ---- */}
         {ytMatch && (
           <div style={{ marginBottom:24 }}>

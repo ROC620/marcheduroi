@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "../supabase";
 import { getPhonePlaceholder, getPhonePrefix } from "../utils";
-import { GalleryUploader } from "./ImgBBUploader";
+import { GalleryUploader, SingleUploader, DocsUploader } from "./ImgBBUploader";
 import { VITRINE_THEMES, VITRINE_TYPES, NEWS_TYPES, getVitrineTheme, toSlug } from "../vitrineConstants";
 
 function AdminVitrineWeb({ theme, notify }) {
@@ -21,7 +21,9 @@ function AdminVitrineWeb({ theme, notify }) {
   // ---- Formulaire création / modification ----
   const emptyForm = {
     slug:"", name:"", type:"Restaurant", slogan:"", description:"",
-    logo_url:"", cover_url:"", photos:[], video:"",
+    logo_url:"", cover_url:"", photos:[], documents:[], video:"",
+    faq:[], custom_fields:[], news:[], theme:"dark", bg_image:"",
+    news_title:"", news_content:"", news_type:"Actualité", cf_label:"", cf_value:"",
     address:"", ville:"", quartier:"", von:"",
     gps_lat:"", gps_lng:"",
     phone:"", phone2:"", whatsapp:"", email:"",
@@ -49,6 +51,13 @@ function AdminVitrineWeb({ theme, notify }) {
       logo_url:   data.logo_url   || "",
       cover_url:  data.cover_url  || "",
       photos:     data.photos     || [],
+      documents:  data.documents  || [],
+      faq:        data.faq        || [],
+      custom_fields: data.custom_fields || [],
+      news:       data.news       || [],
+      theme:      data.theme      || "dark",
+      bg_image:   data.bg_image   || "",
+      news_title:"", news_content:"", news_type:"Actualité", cf_label:"", cf_value:"",
       video:      data.video      || "",
       address:    data.address    || "",
       ville:      data.ville      || "",
@@ -74,6 +83,16 @@ function AdminVitrineWeb({ theme, notify }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // ---- Nettoyage des listes (documents, FAQ, champs perso) ----
+  const cleanDocs = (arr) => Array.isArray(arr) ? arr.filter(d => d?.url).slice(0,10).map(d => ({ url:d.url, name:(d.name||"Document").slice(0,80), size:d.size||0 })) : [];
+  const cleanFaq  = (arr) => Array.isArray(arr) ? arr.filter(q => q?.question?.trim()).slice(0,10).map(q => ({ question:q.question.trim(), reponse:(q.reponse||"").trim() })) : [];
+  const cleanCF   = (arr) => Array.isArray(arr) ? arr.filter(f => f?.label?.trim()).map(f => ({ label:f.label.trim(), value:(f.value||"").trim() })) : [];
+  const addNewsItem = () => {
+    if (!form.news_title.trim()) return;
+    const entry = { title:form.news_title.trim(), content:form.news_content.trim(), date:new Date().toLocaleDateString("fr-FR"), type:form.news_type||"Actualité" };
+    setForm(f => ({ ...f, news:[entry, ...(f.news||[])], news_title:"", news_content:"", news_type:"Actualité" }));
+  };
+
   // ---- Enregistrer les modifications admin ----
   const handleUpdate = async () => {
     if (!form.name.trim()) { setSaveMsg({ type:"error", text:"Le nom est obligatoire." }); return; }
@@ -90,6 +109,12 @@ function AdminVitrineWeb({ theme, notify }) {
       logo_url:    form.logo_url   || null,
       cover_url:   form.cover_url  || null,
       photos:      photosArray,
+      documents:   cleanDocs(form.documents),
+      faq:         cleanFaq(form.faq),
+      custom_fields: cleanCF(form.custom_fields),
+      news:        Array.isArray(form.news) ? form.news : [],
+      theme:       form.theme || "dark",
+      bg_image:    form.bg_image || null,
       video:       form.video      || null,
       address:     form.address    || null,
       ville:       form.ville      || null,
@@ -223,6 +248,11 @@ function AdminVitrineWeb({ theme, notify }) {
       logo_url:    form.logo_url || null,
       cover_url:   form.cover_url || null,
       photos:      photosArray,
+      documents:   cleanDocs(form.documents),
+      faq:         cleanFaq(form.faq),
+      custom_fields: cleanCF(form.custom_fields),
+      theme:       form.theme || "dark",
+      bg_image:    form.bg_image || null,
       video:       form.video    || null,
       address:     form.address  || null,
       ville:       form.ville    || null,
@@ -240,7 +270,7 @@ function AdminVitrineWeb({ theme, notify }) {
       hours:       form.hours    || null,
       languages:   form.languages || null,
       services:    form.services || null,
-      news:        [],
+      news:        Array.isArray(form.news) ? form.news : [],
       verified:    form.verified,
       active:      form.free_activation ? true : form.active,
       paid_at:     form.free_activation ? new Date().toISOString() : null,
@@ -672,15 +702,24 @@ function AdminVitrineWeb({ theme, notify }) {
           {/* MÉDIAS */}
           <p style={sectionTitleStyle}>🖼️ Médias</p>
 
-          <label style={labelStyle}>Logo (lien URL)</label>
-          <input style={inputStyle} value={form.logo_url}
-            onChange={e=>setForm(f=>({...f,logo_url:e.target.value}))}
-            placeholder="https://i.ibb.co/.../logo.png"/>
-
-          <label style={labelStyle}>Photo de couverture / bannière (lien URL)</label>
-          <input style={inputStyle} value={form.cover_url}
-            onChange={e=>setForm(f=>({...f,cover_url:e.target.value}))}
-            placeholder="https://i.ibb.co/.../banniere.jpg"/>
+          <div style={{ marginTop:14 }}>
+            <SingleUploader
+              value={form.logo_url||""}
+              onChange={url=>setForm(f=>({...f,logo_url:url}))}
+              label="Logo"
+              hint="Format idéal : 400×400px, carré, fond opaque."
+              placeholder="https://res.cloudinary.com/.../logo.png"
+              theme={theme}
+            />
+            <SingleUploader
+              value={form.cover_url||""}
+              onChange={url=>setForm(f=>({...f,cover_url:url}))}
+              label="Photo de couverture / bannière"
+              hint="Format idéal : 1920×600px. Aussi affichée lors du partage WhatsApp."
+              placeholder="https://res.cloudinary.com/.../banniere.jpg"
+              theme={theme}
+            />
+          </div>
 
           <label style={labelStyle}>Photos galerie (max 20, avec description facultative)</label>
           <div style={{ background:"rgba(108,99,255,0.06)",border:"1px solid rgba(108,99,255,0.2)",borderRadius:10,padding:12,marginTop:-4,marginBottom:8 }}>
@@ -698,10 +737,113 @@ function AdminVitrineWeb({ theme, notify }) {
             theme={theme}
           />
 
+          <DocsUploader
+            value={form.documents||[]}
+            onChange={val=>setForm(f=>({...f,documents:val}))}
+            max={10}
+            theme={theme}
+          />
+
           <label style={labelStyle}>Vidéo YouTube (lien)</label>
           <input style={inputStyle} value={form.video}
             onChange={e=>setForm(f=>({...f,video:e.target.value}))}
             placeholder="https://www.youtube.com/watch?v=..."/>
+
+          {/* APPARENCE */}
+          <p style={sectionTitleStyle}>🎨 Apparence</p>
+          <label style={labelStyle}>Thème de couleur</label>
+          <select style={{...inputStyle,cursor:"pointer"}} value={form.theme||"dark"}
+            onChange={e=>setForm(f=>({...f,theme:e.target.value}))}>
+            {Object.entries(VITRINE_THEMES).map(([key,val])=><option key={key} value={key}>{val.label}</option>)}
+          </select>
+          <label style={labelStyle}>Image de fond (lien URL) — optionnel</label>
+          <input style={inputStyle} value={form.bg_image||""}
+            onChange={e=>setForm(f=>({...f,bg_image:e.target.value}))}
+            placeholder="https://res.cloudinary.com/.../fond.jpg"/>
+
+          {/* FAQ */}
+          <p style={sectionTitleStyle}>❓ FAQ — Questions fréquentes</p>
+          {(form.faq||[]).map((item,i)=>(
+            <div key={i} style={{ background:theme.bg||"#0D0F1A",border:`1px solid ${theme.border||"#2A2D45"}`,borderRadius:10,padding:12,marginTop:8 }}>
+              <input style={{...inputStyle,marginBottom:6,fontWeight:600}} value={item.question||""} maxLength={120}
+                onChange={e=>setForm(f=>({...f,faq:f.faq.map((q,j)=>j===i?{...q,question:e.target.value}:q)}))}
+                placeholder={`Question ${i+1}`}/>
+              <textarea style={{...inputStyle,resize:"none",fontSize:13}} rows={2} maxLength={300} value={item.reponse||""}
+                onChange={e=>setForm(f=>({...f,faq:f.faq.map((q,j)=>j===i?{...q,reponse:e.target.value}:q)}))}
+                placeholder="Réponse…"/>
+              <button type="button" onClick={()=>setForm(f=>({...f,faq:f.faq.filter((_,j)=>j!==i)}))}
+                style={{ background:"transparent",border:"1px solid rgba(255,71,87,0.4)",color:"#FF4757",padding:"4px 12px",borderRadius:6,fontSize:12,cursor:"pointer",marginTop:6,fontWeight:600 }}>🗑️ Supprimer</button>
+            </div>
+          ))}
+          {(form.faq||[]).length < 10 && (
+            <button type="button" onClick={()=>setForm(f=>({...f,faq:[...(f.faq||[]),{question:"",reponse:""}]}))}
+              style={{ marginTop:10,background:"rgba(16,185,129,0.12)",border:"1px solid rgba(16,185,129,0.4)",color:COLOR,padding:"10px 20px",borderRadius:8,fontWeight:700,fontSize:13,cursor:"pointer",width:"100%" }}>
+              + Ajouter une question ({(form.faq||[]).length}/10)
+            </button>
+          )}
+
+          {/* CHAMPS PERSONNALISÉS */}
+          <p style={sectionTitleStyle}>⚙️ Champs personnalisés</p>
+          {(form.custom_fields||[]).map((f2,i)=>(
+            <div key={i} style={{ background:theme.bg||"#0D0F1A",border:`1px solid ${theme.border||"#2A2D45"}`,borderRadius:10,padding:12,marginTop:8 }}>
+              <input style={{...inputStyle,marginBottom:6,fontWeight:700}} value={f2.label||""}
+                onChange={e=>setForm(f=>({...f,custom_fields:f.custom_fields.map((c,j)=>j===i?{...c,label:e.target.value}:c)}))}
+                placeholder="Nom du champ (ex: Tarifs)"/>
+              <textarea style={{...inputStyle,minHeight:60,resize:"vertical"}} value={f2.value||""}
+                onChange={e=>setForm(f=>({...f,custom_fields:f.custom_fields.map((c,j)=>j===i?{...c,value:e.target.value}:c)}))}
+                placeholder="Contenu du champ…"/>
+              <button type="button" onClick={()=>setForm(f=>({...f,custom_fields:f.custom_fields.filter((_,j)=>j!==i)}))}
+                style={{ background:"transparent",border:"1px solid rgba(255,71,87,0.4)",color:"#FF4757",padding:"4px 12px",borderRadius:6,fontSize:12,cursor:"pointer",marginTop:6,fontWeight:600 }}>🗑️ Supprimer</button>
+            </div>
+          ))}
+          <div style={{ background:"rgba(16,185,129,0.05)",border:"1px solid rgba(16,185,129,0.2)",borderRadius:12,padding:12,marginTop:10 }}>
+            <input style={{...inputStyle,marginBottom:8}} value={form.cf_label||""}
+              onChange={e=>setForm(f=>({...f,cf_label:e.target.value}))} placeholder="Nouveau champ : nom (ex: Équipe, Tarifs…)"/>
+            <textarea style={{...inputStyle,minHeight:60,resize:"vertical",marginBottom:8}} value={form.cf_value||""}
+              onChange={e=>setForm(f=>({...f,cf_value:e.target.value}))} placeholder="Contenu…"/>
+            <button type="button" onClick={()=>{
+              if (!(form.cf_label||"").trim()) return;
+              setForm(f=>({...f,custom_fields:[...(f.custom_fields||[]),{label:f.cf_label.trim(),value:(f.cf_value||"").trim()}],cf_label:"",cf_value:""}));
+            }} style={{ background:"rgba(16,185,129,0.15)",border:"1px solid rgba(16,185,129,0.3)",color:COLOR,padding:"9px 18px",borderRadius:10,fontWeight:700,fontSize:13,cursor:"pointer" }}>
+              + Ajouter ce champ
+            </button>
+          </div>
+
+          {/* ACTUALITÉS */}
+          <p style={sectionTitleStyle}>📰 Actualités & Promotions</p>
+          <div style={{ display:"grid",gridTemplateColumns:"1fr 2fr",gap:12 }}>
+            <div>
+              <label style={labelStyle}>Type</label>
+              <input style={inputStyle} list="admin-news-types" value={form.news_type||"Actualité"}
+                onChange={e=>setForm(f=>({...f,news_type:e.target.value}))}/>
+              <datalist id="admin-news-types">
+                {["Actualité","Promotion","Nouveauté","Événement","Offre d'emploi","Menu du jour","Spécialité","Annonce"].map(t=><option key={t} value={t}/>)}
+              </datalist>
+            </div>
+            <div>
+              <label style={labelStyle}>Titre</label>
+              <input style={inputStyle} value={form.news_title||""}
+                onChange={e=>setForm(f=>({...f,news_title:e.target.value}))} placeholder="Menu du jour · Promotion…"/>
+            </div>
+          </div>
+          <label style={labelStyle}>Contenu</label>
+          <textarea style={{...inputStyle,minHeight:60,resize:"vertical"}} value={form.news_content||""}
+            onChange={e=>setForm(f=>({...f,news_content:e.target.value}))} placeholder="Détails…"/>
+          <button type="button" onClick={addNewsItem}
+            style={{ marginTop:10,background:"rgba(16,185,129,0.15)",border:"1px solid rgba(16,185,129,0.3)",color:COLOR,padding:"9px 18px",borderRadius:10,fontWeight:700,fontSize:13,cursor:"pointer" }}>
+            + Ajouter l'actualité
+          </button>
+          {(form.news||[]).map((n,i)=>(
+            <div key={i} style={{ background:theme.bg||"#0D0F1A",border:`1px solid ${theme.border||"#2A2D45"}`,borderRadius:10,padding:12,marginTop:8,display:"flex",justifyContent:"space-between",gap:8,alignItems:"flex-start" }}>
+              <div style={{ flex:1,minWidth:0 }}>
+                <p style={{ margin:0,fontWeight:700,fontSize:14,color:theme.text||"#E8E8F0" }}>{n.title}</p>
+                <p style={{ margin:"2px 0 0",color:theme.sub||"#9A9AB0",fontSize:12 }}>{n.type} · {n.date}</p>
+                {n.content && <p style={{ margin:"4px 0 0",color:theme.sub||"#9A9AB0",fontSize:13,lineHeight:1.5 }}>{n.content}</p>}
+              </div>
+              <button type="button" onClick={()=>setForm(f=>({...f,news:f.news.filter((_,j)=>j!==i)}))}
+                style={{ background:"rgba(255,71,87,0.1)",border:"1px solid rgba(255,71,87,0.3)",color:"#FF4757",padding:"6px 12px",borderRadius:8,cursor:"pointer",fontSize:12,fontWeight:600,flexShrink:0 }}>Supprimer</button>
+            </div>
+          ))}
 
           {/* CONTACTS */}
           <p style={sectionTitleStyle}>📞 Contacts</p>

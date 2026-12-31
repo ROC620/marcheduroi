@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabase";
 import { VITRINE_THEMES, VITRINE_TYPES, NEWS_TYPES, getVitrineTheme, toSlug } from "../vitrineConstants";
 import { VitrineCarousel, VitrineSection } from "./VitrineCarousel";
-import { SingleUploader, GalleryUploader } from "./ImgBBUploader";
+import { SingleUploader, GalleryUploader, DocsUploader } from "./ImgBBUploader";
 
 const getThemeFromStorage = () => {
   const t = localStorage.getItem("mdr_theme");
@@ -34,6 +34,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
     cover_url: structure.cover_url || "",
     video:    structure.video    || "",
     photos:   structure.photos  || [],
+    documents: structure.documents || [],
     services: structure.services || "",
     news_title:"", news_content:"", news_type:"Actualité",
     faq: structure.faq || [],
@@ -84,6 +85,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
   const handleSave = async () => {
     setSaving(true); setSaveError(null);
     const photosArray = Array.isArray(form.photos) ? form.photos.filter(p => p?.url || typeof p === "string").slice(0,20) : [];
+    const documentsArray = Array.isArray(form.documents) ? form.documents.filter(d => d?.url).slice(0,10).map(d => ({ url:d.url, name:(d.name||"Document").slice(0,80), size:d.size||0 })) : [];
     const today = new Date().toISOString().slice(0,10);
     const { error } = await supabase.from("structures").update({
       slogan: form.slogan || null, description: form.description || null,
@@ -91,7 +93,7 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
       email: form.email, facebook: form.facebook, instagram: form.instagram || null,
       website: form.website || null, hours: form.hours,
       logo_url: form.logo_url || null, cover_url: form.cover_url || null,
-      video: form.video, photos: photosArray, services: form.services,
+      video: form.video, photos: photosArray, documents: documentsArray, services: form.services,
       news, updated_at: new Date().toISOString(),
       theme:         form.theme    || "dark",
       bg_image:      form.bg_image || null,
@@ -298,6 +300,16 @@ function VitrineEdit({ structure, token, tokenPreValidated, onDone }) {
             value={form.photos||[]}
             onChange={val=>setForm(f=>({...f,photos:val}))}
             max={20}
+            theme={T}
+            disabled={editBlocked}
+          />
+        </VitrineSection>
+
+        <VitrineSection id="documents" icon="📄" title="Documents (PDF)" openSection={openSection} setOpenSection={setOpenSection} COLOR={COLOR} T={T}>
+          <DocsUploader
+            value={form.documents||[]}
+            onChange={val=>setForm(f=>({...f,documents:val}))}
+            max={10}
             theme={T}
             disabled={editBlocked}
           />

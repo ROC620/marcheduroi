@@ -12,7 +12,7 @@ const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const DOMAIN        = "https://marcheduroi.com";
 const DEFAULT_IMAGE = `${DOMAIN}/icons/icon-512x512.png`;
 
-const FIELDS = "name,type,slogan,description,ville,quartier,address,von,phone,phone2,whatsapp,email,hours,services,faq,custom_fields,news,logo_url,cover_url,photos,gps_lat,gps_lng,facebook,website,instagram,active";
+const FIELDS = "name,type,slogan,description,ville,quartier,address,von,phone,phone2,whatsapp,email,hours,services,faq,custom_fields,news,logo_url,cover_url,photos,documents,gps_lat,gps_lng,facebook,website,instagram,active";
 
 // ── Utilitaires ──────────────────────────────────────────────────
 const esc = (v) => String(v ?? "")
@@ -134,6 +134,7 @@ export default async function handler(req) {
   const faq    = asList(s.faq).filter((q) => q && q.question);
   const custom = asList(s.custom_fields).filter((f) => f && f.label && f.value);
   const news   = asList(s.news).filter((n) => n && n.title).slice(0, 10);
+  const docs   = asList(s.documents).filter((d) => d && d.url).slice(0, 10);
   const caps   = photos.map(photoCaption).filter(Boolean);
   const addressLines = [s.address, s.quartier, s.ville].filter(Boolean).map(esc).join(", ");
 
@@ -158,6 +159,7 @@ ${s.email ? `<p>Email : ${esc(s.email)}</p>` : ""}
 ${s.hours ? `<section><h2>Horaires d'ouverture</h2><p>${nl(s.hours)}</p></section>` : ""}
 ${faq.length ? `<section><h2>Questions fréquentes</h2>${faq.map((q) => `<h3>${esc(q.question)}</h3><p>${nl(q.reponse || "")}</p>`).join("")}</section>` : ""}
 ${custom.map((f) => `<section><h2>${esc(f.label)}</h2><p>${nl(f.value)}</p></section>`).join("")}
+${docs.length ? `<section><h2>Documents à télécharger</h2><ul>${docs.map((d) => `<li><a href="${esc(d.url)}">${esc(d.name || "Document")} (PDF)</a></li>`).join("")}</ul></section>` : ""}
 ${news.length ? `<section><h2>Actualités et promotions</h2>${news.map((n) => `<h3>${esc(n.title)}</h3>${n.content ? `<p>${nl(n.content)}</p>` : ""}`).join("")}</section>` : ""}
 ${caps.length ? `<section><h2>Galerie photos</h2><ul>${caps.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></section>` : ""}
 <p><a href="/" style="color:#10B981">MarchéduRoi — annonces, boutiques et vitrines au Bénin</a></p>

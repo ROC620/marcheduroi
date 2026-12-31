@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabase";
 import { VITRINE_THEMES, VITRINE_TYPES, NEWS_TYPES, getVitrineTheme, toSlug } from "../vitrineConstants";
 import { VitrineCarousel, VitrineSection } from "./VitrineCarousel";
-import { SingleUploader, GalleryUploader } from "./ImgBBUploader";
+import { SingleUploader, GalleryUploader, DocsUploader } from "./ImgBBUploader";
 
 const PHONE_CODES = {"BJ":"+229","TG":"+228","CI":"+225","SN":"+221","ML":"+223","BF":"+226","NE":"+227","GN":"+224","NG":"+234","CM":"+237","CG":"+242","CD":"+243","GA":"+241","MG":"+261","RW":"+250","BI":"+257","TD":"+235","MR":"+222","FR":"+33","BE":"+32","CH":"+41","CA":"+1","US":"+1","GB":"+44"};
 const PHONE_PLACEHOLDERS = {"BJ":"+229 0100000000","TG":"+228 90000000","CI":"+225 0100000000","SN":"+221 700000000","NG":"+234 8000000000","CM":"+237 600000000","FR":"+33 600000000","BE":"+32 470000000","GB":"+44 7000000000"};
@@ -35,7 +35,7 @@ function VitrineRequest() {
     ville:"", quartier:"", von:"", address:"",
     gps_lat:"", gps_lng:"",
     phone:getPhonePrefix(), whatsapp:getPhonePrefix(), email:"", facebook:"",
-    logo_url:"", cover_url:"", photos:[], video:"",
+    logo_url:"", cover_url:"", photos:[], documents:[], video:"",
     hours:"", services:"",
   });
 
@@ -106,6 +106,7 @@ function VitrineRequest() {
     const { data: existing } = await supabase.from("structures").select("id").eq("slug", finalSlug).maybeSingle();
     if (existing) { setDone(true); setPaying(false); return; } // déjà enregistrée
     const photos = Array.isArray(form.photos) ? form.photos.filter(p => p?.url || typeof p === "string").slice(0,20) : [];
+    const documents = Array.isArray(form.documents) ? form.documents.filter(d => d?.url).slice(0,10).map(d => ({ url:d.url, name:(d.name||"Document").slice(0,80), size:d.size||0 })) : [];
     const now = new Date();
     // Récupérer l'ID de l'utilisateur connecté
     const { data: { session } } = await supabase.auth.getSession();
@@ -128,6 +129,7 @@ function VitrineRequest() {
       logo_url:    form.logo_url || null,
       cover_url:   form.cover_url || null,
       photos,
+      documents,
       video:       form.video || null,
       hours:       form.hours || null,
       services:    form.services || null,
@@ -408,6 +410,12 @@ function VitrineRequest() {
           value={form.photos}
           onChange={val=>setForm(f=>({...f,photos:val}))}
           max={20}
+          theme={T}
+        />
+        <DocsUploader
+          value={form.documents}
+          onChange={val=>setForm(f=>({...f,documents:val}))}
+          max={10}
           theme={T}
         />
         <label style={lbl}>Vidéo YouTube (lien)</label>
